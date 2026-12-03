@@ -3,12 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Star Catcher 3D — Celestial Observatory</title>
-  <!-- Tailwind CSS for sleek frosted-glass HUD & overlays -->
+  <title>Star Catcher 3D — v10.2.10</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Three.js r128 -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <!-- Google Fonts: Fredoka & Plus Jakarta Sans -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
@@ -16,235 +13,721 @@
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <!-- 3D WebGL Viewport -->
   <div id="gameContainer"></div>
-
-  <!-- 3D-to-2D Projected Score Popups -->
   <div id="popupLayer" class="fixed inset-0 pointer-events-none z-10 overflow-hidden"></div>
 
-  <!-- MODERN FROSTED-GLASS TOP HUD -->
-  <header id="hudBar" class="hidden fixed top-0 left-0 right-0 z-20 p-3 sm:p-5 pointer-events-none">
-    <div class="max-w-6xl mx-auto flex items-start justify-between gap-2">
+  <!-- ANNOUNCEMENT BANNER (OVERDRIVE / BOSS WAVE / LEVEL-UP / SKY EVENT) -->
+  <div id="eventBanner" class="hidden fixed top-24 left-1/2 z-40 pointer-events-none">
+    <div id="eventBannerCard" class="modal-glass rounded-2xl px-6 py-2.5 border-2 border-amber-400/75 text-center shadow-2xl">
+      <div id="eventBannerSub" class="text-[10px] font-extrabold uppercase tracking-widest text-amber-300">✨ Celestial Event ✨</div>
+      <div id="eventBannerTitle" class="font-display text-lg sm:text-2xl font-bold text-white">STARLIGHT OVERDRIVE</div>
+      <div id="eventBannerDesc" class="text-xs font-bold text-sky-300">2x Points, 2x Coins &amp; Hyper Speed!</div>
+    </div>
+  </div>
 
-      <!-- TOP-LEFT: Hearts, Dash Cooldown & Active Power-Ups -->
-      <div class="flex flex-col gap-2 pointer-events-auto">
-        <div class="flex items-center gap-2">
-          <!-- Lives -->
-          <div id="hudLives" class="hud-glass rounded-2xl px-3 py-2 sm:px-3.5 sm:py-2 flex items-center gap-1.5" aria-label="Lives"></div>
+  <!-- TOP GAMEPLAY HUD -->
+  <header id="hudBar" class="hidden fixed top-0 left-0 right-0 z-20 p-2 sm:p-3.5 pointer-events-none">
+    <div class="max-w-7xl mx-auto flex items-start justify-between gap-2">
 
-          <!-- Starlight Dash Readiness Gauge -->
-          <div class="hud-glass rounded-2xl px-3 py-1.5 flex items-center gap-2">
-            <span class="text-sm sm:text-base leading-none">⚡</span>
-            <div class="w-14 sm:w-20">
-              <div class="flex justify-between text-[9px] font-extrabold uppercase tracking-wider text-sky-300 leading-none mb-1">
+      <!-- LEFT: Catcher Profile, Lives, Survival Bonus Timer, Overdrive Meter & Active Powers -->
+      <div class="flex flex-col gap-1.5 pointer-events-auto">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <div class="hud-glass rounded-2xl px-2 py-1 flex items-center gap-1.5">
+            <div id="hudAvatarBadge" class="w-7 h-7 rounded-full border-2 border-amber-400 overflow-hidden bg-slate-900 shrink-0"></div>
+            <div class="hidden sm:block leading-none">
+              <div class="flex items-center gap-1">
+                <span id="hudCatcherName" class="text-xs font-extrabold text-white max-w-[78px] truncate">Astra</span>
+                <span class="px-1.5 py-0.5 rounded bg-amber-400/20 border border-amber-300/40 text-[8px] font-extrabold text-amber-300">v10.2.10</span>
+              </div>
+              <div id="hudModeBadge" class="text-[9px] font-extrabold uppercase text-emerald-300 mt-0.5">EASY</div>
+            </div>
+          </div>
+
+          <div id="hudLives" class="hud-glass rounded-2xl px-2.5 py-1.5 flex items-center gap-1"></div>
+
+          <!-- Survival Coin Bonus Progress -->
+          <div class="hud-glass rounded-2xl px-2.5 py-1.5 flex items-center gap-1.5">
+            <span class="text-sm leading-none">⏱️</span>
+            <div class="w-14 sm:w-16">
+              <div class="flex justify-between text-[9px] font-extrabold text-amber-300 leading-none mb-1">
+                <span id="hudSurviveReward">+1🪙</span>
+                <span id="hudSurviveTimer">5.0s</span>
+              </div>
+              <div class="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden">
+                <div id="hudSurviveBar" class="h-full bg-gradient-to-r from-emerald-400 to-amber-300 rounded-full" style="width: 0%"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Dash Gauge -->
+          <div class="hud-glass rounded-2xl px-2.5 py-1.5 flex items-center gap-1.5">
+            <span class="text-sm leading-none">⚡</span>
+            <div class="w-11 sm:w-13">
+              <div class="flex justify-between text-[9px] font-extrabold text-sky-300 leading-none mb-1">
                 <span>Dash</span>
                 <span id="hudDashText">Ready</span>
               </div>
               <div class="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden">
-                <div id="hudDashBar" class="h-full bg-gradient-to-r from-sky-400 to-cyan-300 rounded-full transition-all duration-75" style="width: 100%"></div>
+                <div id="hudDashBar" class="h-full bg-gradient-to-r from-sky-400 to-cyan-300 rounded-full" style="width: 100%"></div>
               </div>
             </div>
           </div>
         </div>
 
-        <!-- Active Power-Up Status Bars -->
-        <div id="hudPowerups" class="flex flex-wrap items-center gap-2 pointer-events-none"></div>
+        <!-- Level/XP + STARLIGHT OVERDRIVE METER -->
+        <div class="flex flex-wrap items-center gap-1.5">
+          <div class="hud-glass rounded-2xl px-2.5 py-1 flex items-center gap-2 min-w-[165px]">
+            <div class="w-6 h-6 rounded-lg bg-gradient-to-br from-amber-400 to-orange-500 text-slate-950 font-display font-bold text-xs flex items-center justify-center shrink-0">
+              <span id="hudLevelNum">1</span>
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="flex justify-between text-[9px] font-extrabold uppercase leading-none mb-1">
+                <span id="hudRankTitle" class="text-amber-200 truncate">Starling</span>
+                <span id="hudPetBadge" class="text-fuchsia-300 ml-1 shrink-0">🦉 Owl</span>
+              </div>
+              <div class="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden">
+                <div id="hudXpBar" class="h-full bg-gradient-to-r from-amber-400 to-emerald-400 rounded-full" style="width: 0%"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Overdrive / Fever Meter -->
+          <div id="hudOverdriveCard" class="hud-glass rounded-2xl px-2.5 py-1 flex items-center gap-2 min-w-[155px] transition-all">
+            <span class="text-sm leading-none">🔥</span>
+            <div class="flex-1 min-w-0">
+              <div class="flex justify-between text-[9px] font-extrabold uppercase leading-none mb-1">
+                <span id="hudOverdriveLabel" class="text-amber-300">Overdrive</span>
+                <span id="hudOverdrivePct" class="text-white">0%</span>
+              </div>
+              <div class="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden">
+                <div id="hudOverdriveBar" class="h-full bg-gradient-to-r from-amber-400 via-orange-400 to-yellow-200 rounded-full" style="width: 0%"></div>
+              </div>
+            </div>
+          </div>
+
+          <div id="hudSkyEventPill" class="hidden hud-glass rounded-full px-2.5 py-1 text-[10px] font-extrabold text-emerald-300 border-emerald-400/40">
+            🌌 Aurora Wave · 15s
+          </div>
+        </div>
+
+        <!-- Boss Wave Timer Pill (Visible during Boss Encounters) -->
+        <div id="hudBossBar" class="hidden hud-glass rounded-2xl px-3 py-1.5 border-rose-500/60 bg-rose-950/75 flex items-center gap-2.5 max-w-xs">
+          <span class="text-base animate-bounce">👾</span>
+          <div class="flex-1">
+            <div class="flex justify-between text-[9px] font-extrabold uppercase text-rose-300 leading-none mb-1">
+              <span>CELESTIAL TITAN BOSS</span>
+              <span id="hudBossTimerText">15.0s</span>
+            </div>
+            <div class="w-full h-1.5 rounded-full bg-slate-900 overflow-hidden">
+              <div id="hudBossProgress" class="h-full bg-gradient-to-r from-rose-500 via-amber-400 to-cyan-300 rounded-full" style="width: 100%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Active Timed Powers Pills -->
+        <div id="hudPowerups" class="flex flex-wrap items-center gap-1.5 pointer-events-none"></div>
       </div>
 
-      <!-- TOP-CENTER: Score, Best & Combo Meter -->
+      <!-- CENTER: Score, VS Bot Score, Coins & Diamonds -->
       <div class="flex flex-col items-center gap-1.5 pointer-events-auto">
-        <div class="hud-glass rounded-2xl px-4 py-1.5 sm:px-6 sm:py-2 flex items-center gap-4 sm:gap-6">
+        <div class="hud-glass rounded-2xl px-3 sm:px-4 py-1.5 flex items-center gap-2.5 sm:gap-4">
           <div class="text-center">
-            <div class="text-[9px] sm:text-[10px] font-extrabold uppercase tracking-widest text-amber-300/90 leading-none">Score</div>
-            <div id="hudScore" class="font-display text-xl sm:text-3xl font-bold text-white leading-tight">0</div>
+            <div class="text-[9px] font-extrabold uppercase tracking-wider text-amber-300 leading-none">Score</div>
+            <div id="hudScore" class="font-display text-base sm:text-xl font-bold text-white leading-tight">0</div>
           </div>
-          <div class="h-7 w-[1px] bg-white/15"></div>
+
+          <div id="hudBotScoreBox" class="hidden items-center gap-2.5">
+            <div class="h-6 w-[1px] bg-white/15"></div>
+            <div class="text-center">
+              <div id="hudBotLabel" class="text-[9px] font-extrabold uppercase tracking-wider text-rose-400 leading-none">🤖 Bot Lv.1</div>
+              <div id="hudBotScore" class="font-display text-base sm:text-xl font-bold text-rose-300 leading-tight">0</div>
+            </div>
+          </div>
+
+          <div class="h-6 w-[1px] bg-white/15"></div>
           <div class="text-center">
-            <div class="text-[9px] sm:text-[10px] font-extrabold uppercase tracking-widest text-slate-400 leading-none">Best</div>
-            <div id="hudBest" class="font-display text-base sm:text-xl font-bold text-amber-200 leading-tight">0</div>
+            <div class="text-[9px] font-extrabold uppercase tracking-wider text-yellow-300 leading-none">Coins</div>
+            <div class="font-display text-sm sm:text-lg font-bold text-yellow-300 leading-tight flex items-center gap-1">
+              <span>🪙</span><span id="hudCoins">0</span>
+            </div>
+          </div>
+          <div class="h-6 w-[1px] bg-white/15"></div>
+          <div class="text-center">
+            <div class="text-[9px] font-extrabold uppercase tracking-wider text-cyan-300 leading-none">Gems</div>
+            <div class="font-display text-sm sm:text-lg font-bold text-cyan-300 leading-tight flex items-center gap-1">
+              <span>💎</span><span id="hudDiamonds">0</span>
+            </div>
           </div>
         </div>
 
-        <!-- Smooth Draining Combo Bar -->
-        <div id="hudComboWrap" class="hidden hud-glass rounded-full px-3.5 py-1 items-center gap-2.5 border-amber-400/40">
-          <span id="hudCombo" class="font-display text-xs sm:text-sm font-bold text-amber-300 tracking-wide">x2 COMBO</span>
-          <div class="w-20 sm:w-28 h-1.5 rounded-full bg-slate-800 overflow-hidden">
-            <div id="hudComboBar" class="h-full bg-gradient-to-r from-amber-400 via-orange-400 to-rose-400 rounded-full" style="width: 100%"></div>
+        <div id="hudComboWrap" class="hidden hud-glass rounded-full px-3 py-0.5 items-center gap-2 border-amber-400/40">
+          <span id="hudCombo" class="font-display text-xs font-bold text-amber-300">x2 COMBO</span>
+          <div class="w-16 sm:w-24 h-1.5 rounded-full bg-slate-800 overflow-hidden">
+            <div id="hudComboBar" class="h-full bg-gradient-to-r from-amber-400 to-rose-400 rounded-full" style="width: 100%"></div>
           </div>
         </div>
       </div>
 
-      <!-- TOP-RIGHT: Sound & Pause Controls -->
-      <div class="flex items-center gap-2 pointer-events-auto">
-        <button id="btnMute" type="button" title="Toggle Sound & Music"
-          class="btn-action hud-glass w-10 h-10 sm:w-11 sm:h-11 rounded-2xl flex items-center justify-center text-slate-100 hover:border-amber-300/50 cursor-pointer">
-          <svg id="iconSoundOn" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z" />
-            <path stroke-linecap="round" stroke-linejoin="round" d="M15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14" />
-          </svg>
-          <svg id="iconSoundOff" class="w-5 h-5 hidden text-rose-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM23 9l-6 6M17 9l6 6" />
-          </svg>
+      <!-- RIGHT: Camera View Toggle, Mute & Pause -->
+      <div class="flex items-center gap-1.5 pointer-events-auto">
+        <button id="btnCamToggle" type="button" title="Switch Camera View (C)"
+          class="btn-action hud-glass h-9 sm:h-10 px-2.5 rounded-2xl flex items-center gap-1 text-xs font-extrabold text-sky-200 cursor-pointer">
+          <span>🎥</span>
+          <span id="hudCamLabel" class="hidden sm:inline">High</span>
         </button>
-
-        <button id="btnPause" type="button" title="Pause Game (P / Esc)"
-          class="btn-action hud-glass w-10 h-10 sm:w-11 sm:h-11 rounded-2xl flex items-center justify-center text-slate-100 hover:border-amber-300/50 cursor-pointer">
-          <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
-            <rect x="6" y="4" width="4" height="16" rx="1.5" />
-            <rect x="14" y="4" width="4" height="16" rx="1.5" />
-          </svg>
+        <button id="btnMute" type="button" title="Toggle Audio"
+          class="btn-action hud-glass w-9 h-9 sm:w-10 sm:h-10 rounded-2xl flex items-center justify-center text-white cursor-pointer">
+          <span id="iconSound" class="text-base">🔊</span>
+        </button>
+        <button id="btnPause" type="button" title="Pause (Esc)"
+          class="btn-action hud-glass w-9 h-9 sm:w-10 sm:h-10 rounded-2xl flex items-center justify-center text-sky-300 font-bold cursor-pointer">
+          ⏸️
         </button>
       </div>
     </div>
   </header>
 
-  <!-- MOBILE / TOUCH CONTROLS (VIRTUAL JOYSTICK + JUMP & DASH BUTTONS) -->
-  <div id="mobileControls" class="hidden md:hidden">
+  <!-- IN-GAME 6-SLOT TIMED POWER HOTBAR -->
+  <div id="boostHotbar" class="hidden fixed bottom-2.5 sm:bottom-4 left-1/2 -translate-x-1/2 z-20 pointer-events-auto max-w-[97vw]">
+    <div id="boostHotbarInner" class="hud-glass rounded-2xl p-1.5 flex items-center gap-1 sm:gap-1.5 border-amber-300/25 overflow-x-auto"></div>
+  </div>
+
+  <!-- MOBILE / TOUCH VIRTUAL JOYSTICK & ACTION BUTTONS -->
+  <div id="mobileControls" class="hidden">
     <div id="joystickZone" aria-label="Movement Joystick">
       <div id="joystickKnob"></div>
     </div>
-
-    <div class="fixed right-4 bottom-6 z-22 flex flex-col gap-3">
+    <div id="mobileActionBtns" class="fixed right-3.5 bottom-24 z-24 flex flex-col gap-2.5">
       <button id="btnMobileDash" type="button"
-        class="btn-action w-16 h-16 rounded-full hud-glass border-2 border-sky-400/60 flex flex-col items-center justify-center text-sky-300 shadow-lg active:scale-95">
-        <span class="text-xl leading-none">⚡</span>
-        <span class="text-[10px] font-extrabold uppercase tracking-wider mt-0.5">Dash</span>
+        class="btn-action w-14 h-14 rounded-full hud-glass border-2 border-sky-400/60 flex flex-col items-center justify-center text-sky-300 shadow-lg">
+        <span class="text-lg leading-none">⚡</span>
+        <span class="text-[9px] font-extrabold uppercase mt-0.5">Dash</span>
       </button>
       <button id="btnMobileJump" type="button"
-        class="btn-action w-16 h-16 rounded-full hud-glass border-2 border-amber-400/60 flex flex-col items-center justify-center text-amber-300 shadow-lg active:scale-95">
-        <span class="text-xl leading-none">⬆️</span>
-        <span class="text-[10px] font-extrabold uppercase tracking-wider mt-0.5">Jump</span>
+        class="btn-action w-14 h-14 rounded-full hud-glass border-2 border-amber-400/60 flex flex-col items-center justify-center text-amber-300 shadow-lg">
+        <span class="text-lg leading-none">⬆️</span>
+        <span class="text-[9px] font-extrabold uppercase mt-0.5">Jump</span>
       </button>
     </div>
   </div>
 
-  <!-- START SCREEN OVERLAY (LIVE 3D ORBITING PREVIEW BEHIND) -->
-  <section id="startOverlay" class="fixed inset-0 z-30 flex items-end sm:items-center justify-center p-4 sm:p-6 bg-gradient-to-t from-slate-950/85 via-slate-950/25 to-transparent">
-    <div class="modal-glass animate-pop-in w-full max-w-lg rounded-[2rem] p-6 sm:p-8 text-center text-white">
-      <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-amber-400/15 border border-amber-300/30 text-amber-300 text-xs font-extrabold uppercase tracking-widest mb-2">
-        <span>✨</span> Celestial Observatory Edition
+  <!-- MAIN MENU OVERLAY -->
+  <section id="startOverlay" class="fixed inset-0 z-30 flex items-end sm:items-center justify-center p-2.5 sm:p-5 bg-gradient-to-t from-slate-950/92 via-slate-950/32 to-transparent">
+    <div class="modal-glass animate-pop-in w-full max-w-xl rounded-[2rem] p-4 sm:p-6 text-center text-white max-h-[95vh] overflow-y-auto custom-scroll">
+
+      <!-- Top Bar: Profile, Daily, Quests & Medals, Lucky Wheel, Controls -->
+      <div class="flex flex-wrap items-center justify-between gap-1.5 mb-2.5">
+        <button id="btnOpenProfile" type="button"
+          class="btn-action flex items-center gap-2 pl-1.5 pr-3 py-1 rounded-full bg-white/10 hover:bg-white/15 border border-white/15 text-left cursor-pointer">
+          <div id="menuAvatarBadge" class="w-8 h-8 rounded-full border-2 border-amber-400 overflow-hidden bg-slate-900 shrink-0"></div>
+          <div>
+            <div id="menuCatcherName" class="font-display text-xs sm:text-sm font-bold text-white leading-none">Astra</div>
+            <div class="text-[9px] font-extrabold text-amber-300 mt-0.5">Profile &amp; Save ✎</div>
+          </div>
+        </button>
+
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button id="btnOpenDaily" type="button"
+            class="btn-action relative px-2.5 py-1.5 rounded-full bg-emerald-500/20 border border-emerald-400/45 text-emerald-200 font-display text-xs font-bold cursor-pointer">
+            🎁 Daily
+            <span id="dailyReadyDot" class="hidden absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-amber-400 animate-ping"></span>
+          </button>
+          <button id="btnOpenQuests" type="button"
+            class="btn-action relative px-2.5 py-1.5 rounded-full bg-sky-500/20 border border-sky-400/45 text-sky-200 font-display text-xs font-bold cursor-pointer">
+            🏅 Quests &amp; Medals
+            <span id="questsReadyDot" class="hidden absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-rose-400 animate-ping"></span>
+          </button>
+          <button id="btnOpenWheel" type="button"
+            class="btn-action px-2.5 py-1.5 rounded-full bg-fuchsia-500/20 border border-fuchsia-400/45 text-fuchsia-200 font-display text-xs font-bold cursor-pointer">
+            🎡 Spin
+          </button>
+          <button id="btnOpenControls" type="button"
+            class="btn-action px-2.5 py-1.5 rounded-full bg-white/10 border border-white/20 text-slate-200 font-display text-xs font-bold cursor-pointer">
+            🕹️ Controls
+          </button>
+        </div>
       </div>
 
-      <h1 class="font-display text-4xl sm:text-5xl font-bold tracking-tight bg-gradient-to-r from-amber-200 via-yellow-300 to-sky-300 bg-clip-text text-transparent">
+      <!-- Title & Clickable v10.2.10 Release Tag -->
+      <div class="flex items-center justify-center gap-2 mb-1">
+        <button id="btnOpenChangelog" type="button" title="View v10.2.10 Release Notes"
+          class="btn-action inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-gradient-to-r from-amber-400/25 via-cyan-400/20 to-fuchsia-400/25 border border-amber-300/60 text-xs font-extrabold tracking-wider text-amber-200 shadow-lg cursor-pointer">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span>v10.2.10</span>
+          <span class="text-[10px] text-cyan-200 underline">What's New</span>
+        </button>
+      </div>
+
+      <h1 class="font-display text-2xl sm:text-4xl font-bold tracking-tight bg-gradient-to-r from-amber-200 via-yellow-300 to-cyan-300 bg-clip-text text-transparent">
         Star Catcher 3D
       </h1>
-      <p class="mt-1.5 text-xs sm:text-sm font-semibold text-slate-300 max-w-md mx-auto">
-        Guide <span class="text-amber-300 font-bold">Astra</span> across the sunken starlight courtyard. Chain combos, dash through danger, and gather fallen starlight!
-      </p>
 
-      <!-- Best Score Pill -->
-      <div class="mt-3.5 inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/10 border border-white/15 text-amber-200 text-xs sm:text-sm font-bold">
-        <span>👑 Best Score:</span>
-        <span id="menuBestScore" class="font-display text-base text-amber-300">0</span>
-      </div>
-
-      <!-- Item & Mechanic Legend -->
-      <div class="mt-4 grid grid-cols-2 gap-2 text-left">
-        <div class="flex items-center gap-2.5 p-2.5 rounded-2xl bg-white/5 border border-white/10">
-          <span class="text-xl">⭐</span>
-          <div>
-            <div class="font-display font-bold text-xs sm:text-sm text-amber-200">Star &amp; Gold Coin</div>
-            <div class="text-[11px] font-semibold text-slate-300">+10 / +25 × Combo</div>
-          </div>
+      <!-- Dual Economy & Rank Strip -->
+      <div class="mt-2.5 grid grid-cols-4 gap-1.5">
+        <div class="p-2 rounded-2xl bg-white/10 border border-white/15">
+          <div class="text-[9px] font-extrabold uppercase text-amber-300">Rank Lv.<span id="menuLevelNum">1</span></div>
+          <div id="menuRankTitle" class="font-display text-xs font-bold text-white truncate">Starling</div>
         </div>
-
-        <div class="flex items-center gap-2.5 p-2.5 rounded-2xl bg-white/5 border border-white/10">
-          <span class="text-xl">🌟</span>
-          <div>
-            <div class="font-display font-bold text-xs sm:text-sm text-fuchsia-300">Super Star</div>
-            <div class="text-[11px] font-semibold text-slate-300">+50 Pts &amp; +1 ❤️</div>
-          </div>
+        <div class="p-2 rounded-2xl bg-white/10 border border-white/15">
+          <div class="text-[9px] font-extrabold uppercase text-slate-300">Best</div>
+          <div id="menuBestScore" class="font-display text-xs sm:text-sm font-bold text-amber-200">0</div>
         </div>
-
-        <div class="flex items-center gap-2.5 p-2.5 rounded-2xl bg-white/5 border border-white/10">
-          <span class="text-xl">🧲🛡️</span>
-          <div>
-            <div class="font-display font-bold text-xs sm:text-sm text-sky-300">Magnet &amp; Shield</div>
-            <div class="text-[11px] font-semibold text-slate-300">Auto-Pull &amp; Block Hit</div>
-          </div>
+        <div class="p-2 rounded-2xl bg-amber-400/15 border border-amber-300/35">
+          <div class="text-[9px] font-extrabold uppercase text-yellow-300">Star Coins</div>
+          <div class="font-display text-xs sm:text-sm font-bold text-yellow-300">🪙 <span id="menuCoinBalance">0</span></div>
         </div>
-
-        <div class="flex items-center gap-2.5 p-2.5 rounded-2xl bg-white/5 border border-white/10">
-          <span class="text-xl">☄️</span>
-          <div>
-            <div class="font-display font-bold text-xs sm:text-sm text-rose-400">Molten Meteor</div>
-            <div class="text-[11px] font-semibold text-slate-300">-1 Life &amp; Resets Combo</div>
-          </div>
+        <div class="p-2 rounded-2xl bg-cyan-400/15 border border-cyan-300/35">
+          <div class="text-[9px] font-extrabold uppercase text-cyan-300">Diamonds</div>
+          <div class="font-display text-xs sm:text-sm font-bold text-cyan-300">💎 <span id="menuDiamondBalance">0</span></div>
         </div>
       </div>
 
-      <!-- Controls Guide Badges -->
-      <div class="mt-4 flex flex-wrap items-center justify-center gap-1.5 text-[11px] font-bold text-slate-300">
-        <span class="px-2.5 py-1 rounded-lg bg-white/10 border border-white/10">WASD / Arrows: Move 360°</span>
-        <span class="px-2.5 py-1 rounded-lg bg-white/10 border border-white/10">Space: Jump</span>
-        <span class="px-2.5 py-1 rounded-lg bg-sky-400/15 border border-sky-400/30 text-sky-200">Shift / E: Starlight Dash ⚡</span>
+      <!-- Difficulty Mode Selector (Easy / Hard / Extreme) -->
+      <div class="mt-3 text-left">
+        <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-300 mb-1.5">Select Survival Difficulty</div>
+        <div class="grid grid-cols-3 gap-2">
+          <button type="button" data-diff="EASY"
+            class="diff-btn p-2.5 rounded-2xl border-2 text-left transition-all cursor-pointer bg-emerald-500/20 border-emerald-400">
+            <div class="font-display font-bold text-sm text-emerald-300">🌿 Easy</div>
+            <div class="text-[10px] font-extrabold text-white mt-0.5">+1 🪙 / 5s</div>
+            <div class="text-[9px] text-slate-300">Relaxed pace</div>
+          </button>
+          <button type="button" data-diff="HARD"
+            class="diff-btn p-2.5 rounded-2xl border-2 text-left transition-all cursor-pointer bg-white/5 border-white/15">
+            <div class="font-display font-bold text-sm text-amber-300">🔥 Hard</div>
+            <div class="text-[10px] font-extrabold text-white mt-0.5">+5 🪙 / 5s</div>
+            <div class="text-[9px] text-slate-300">Boss Waves &amp; fast</div>
+          </button>
+          <button type="button" data-diff="EXTREME"
+            class="diff-btn p-2.5 rounded-2xl border-2 text-left transition-all cursor-pointer bg-white/5 border-white/15">
+            <div class="font-display font-bold text-sm text-rose-400">💀 Extreme</div>
+            <div class="text-[10px] font-extrabold text-yellow-300 mt-0.5">+15 🪙 / 3s</div>
+            <div class="text-[9px] text-cyan-200">+💎 Gems &amp; Bosses</div>
+          </button>
+        </div>
       </div>
 
-      <button id="btnPlay" type="button"
-        class="btn-action glow-gold mt-5 w-full py-3.5 sm:py-4 px-6 rounded-2xl bg-gradient-to-r from-amber-400 via-yellow-400 to-orange-400 text-slate-950 font-display text-xl sm:text-2xl font-bold tracking-wide cursor-pointer">
-        ENTER COURTYARD ⭐
+      <!-- VS Computer (Bot) Challenge Box -->
+      <div class="mt-2.5 p-3 rounded-2xl bg-slate-900/75 border border-rose-400/30 text-left">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <div class="font-display font-bold text-sm text-white flex items-center gap-1.5">
+              <span>🤖 VS Computer (Bot) Challenge</span>
+            </div>
+            <div class="text-[10px] font-semibold text-slate-300">Outscore the rival AI Catcher in the courtyard to win Coins &amp; 💎!</div>
+          </div>
+          <button id="btnToggleBot" type="button"
+            class="btn-action px-3.5 py-1.5 rounded-xl font-display text-xs font-bold bg-slate-800 border border-white/20 text-slate-300 cursor-pointer">
+            OFF
+          </button>
+        </div>
+
+        <div id="botConfigPanel" class="hidden mt-2.5 pt-2.5 border-t border-white/10 grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div>
+            <div class="text-[9px] font-extrabold uppercase text-rose-300 mb-1">Bot Difficulty</div>
+            <div class="grid grid-cols-3 gap-1">
+              <button type="button" data-bot-diff="EASY" class="bot-diff-btn py-1 rounded-lg text-[11px] font-bold bg-emerald-500/25 border border-emerald-400 text-emerald-200 cursor-pointer">Easy</button>
+              <button type="button" data-bot-diff="HARD" class="bot-diff-btn py-1 rounded-lg text-[11px] font-bold bg-white/5 border border-white/15 text-slate-300 cursor-pointer">Hard</button>
+              <button type="button" data-bot-diff="EXTREME" class="bot-diff-btn py-1 rounded-lg text-[11px] font-bold bg-white/5 border border-white/15 text-slate-300 cursor-pointer">Extreme</button>
+            </div>
+          </div>
+          <div>
+            <div class="flex justify-between text-[9px] font-extrabold uppercase text-amber-300 mb-1">
+              <span>Bot Level: Lv.<span id="botLevelDisplay">1</span></span>
+              <span id="botRewardPreview" class="text-cyan-300">Win: +60🪙 +2💎</span>
+            </div>
+            <input id="sliderBotLevel" type="range" min="1" max="10" value="1"
+              class="w-full accent-rose-400 cursor-pointer h-2 bg-slate-800 rounded-lg" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Active Catcher & Pet Loadout Summary -->
+      <div class="mt-2.5 flex items-center justify-between gap-2 px-3 py-2 rounded-2xl bg-white/5 border border-white/10 text-xs">
+        <div class="flex items-center gap-1.5">
+          <span>🦸 Catcher:</span>
+          <span id="menuEquippedCatcher" class="font-display font-bold text-amber-300">Astra</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <span>🐾 Pet:</span>
+          <span id="menuEquippedPet" class="font-display font-bold text-fuchsia-300">Starlight Owl</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <span>🎥 Cam:</span>
+          <button id="btnMenuCam" type="button" class="font-display font-bold text-sky-300 underline cursor-pointer">High Overview</button>
+        </div>
+      </div>
+
+      <!-- Primary Action Buttons -->
+      <div class="mt-3 grid grid-cols-1 sm:grid-cols-5 gap-2.5">
+        <button id="btnOpenStoreMenu" type="button"
+          class="btn-action sm:col-span-2 py-3 px-4 rounded-2xl bg-slate-800/90 hover:bg-slate-800 border-2 border-amber-400/50 text-amber-200 font-display text-lg font-bold flex items-center justify-center gap-2 cursor-pointer">
+          <span>🏪 Store</span>
+        </button>
+
+        <button id="btnPlay" type="button"
+          class="btn-action glow-gold sm:col-span-3 py-3 px-6 rounded-2xl bg-gradient-to-r from-amber-400 via-yellow-400 to-orange-400 text-slate-950 font-display text-xl font-bold tracking-wide cursor-pointer">
+          PLAY NOW ⭐
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- v10.2.10 CHANGELOG MODAL -->
+  <section id="changelogOverlay" class="hidden fixed inset-0 z-40 flex items-center justify-center p-3 sm:p-6 bg-slate-950/85 backdrop-blur-md">
+    <div class="modal-glass animate-pop-in w-full max-w-lg rounded-[2rem] p-5 sm:p-6 text-white max-h-[90vh] overflow-y-auto custom-scroll">
+      <div class="flex items-center justify-between pb-3 border-b border-white/15">
+        <div>
+          <div class="inline-block px-2.5 py-0.5 rounded-full bg-amber-400/20 border border-amber-300/50 text-[10px] font-extrabold text-amber-300 mb-1">RELEASE TAG v10.2.10</div>
+          <h2 class="font-display text-2xl font-bold text-white">What's New in v10.2.10 ✨</h2>
+        </div>
+        <button id="btnCloseChangelog" type="button"
+          class="btn-action w-9 h-9 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center text-slate-200 font-bold cursor-pointer">✕</button>
+      </div>
+
+      <div class="mt-4 space-y-2.5 text-left text-xs sm:text-sm">
+        <div class="p-3 rounded-2xl bg-amber-400/10 border border-amber-300/30">
+          <div class="font-display font-bold text-amber-300">🔥 Starlight Overdrive (100% Fever Mode)</div>
+          <p class="text-slate-300 mt-0.5">Every catch charges your Overdrive meter! At 100%, unleash 10s of Golden Aurora Sky, 2x Points, 2x Star Coins, and boosted speed.</p>
+        </div>
+        <div class="p-3 rounded-2xl bg-cyan-400/10 border border-cyan-300/30">
+          <div class="font-display font-bold text-cyan-300">🌀 3D Celestial Launchpads</div>
+          <p class="text-slate-300 mt-0.5">Step onto the glowing East &amp; West courtyard jump pads to launch skyward with an aerial spin and snag high-altitude Diamonds early!</p>
+        </div>
+        <div class="p-3 rounded-2xl bg-rose-500/10 border border-rose-400/30">
+          <div class="font-display font-bold text-rose-300">👾 Celestial Titan Boss Waves</div>
+          <p class="text-slate-300 mt-0.5">Every 45s in Hard/Extreme (or 60s in Easy), a multi-ringed Titan Core hovers above the arena—survive 15s of treasure rain for huge Gem &amp; Coin bounties!</p>
+        </div>
+        <div class="p-3 rounded-2xl bg-emerald-500/10 border border-emerald-400/30">
+          <div class="font-display font-bold text-emerald-300">🏅 12 Milestone Medals &amp; 3-Pack Boosts</div>
+          <p class="text-slate-300 mt-0.5">Unlock 12 permanent achievement medals with Coin &amp; Diamond payouts, plus discounted 3x Boost packs in the Store.</p>
+        </div>
+      </div>
+
+      <button id="btnDoneChangelog" type="button"
+        class="btn-action mt-5 w-full py-3 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-400 text-slate-950 font-display text-lg font-bold cursor-pointer">
+        AWESOME, LET'S PLAY! ⭐
       </button>
+    </div>
+  </section>
+
+  <!-- CELESTIAL STORE MODAL (5 TABS: UPGRADES, 10-15S POWERS, CATCHERS, PETS, OUTFITS) -->
+  <section id="storeOverlay" class="hidden fixed inset-0 z-40 flex items-center justify-center p-2.5 sm:p-5 bg-slate-950/85 backdrop-blur-md">
+    <div class="modal-glass animate-pop-in w-full max-w-3xl max-h-[92vh] rounded-[2rem] p-4 sm:p-6 text-white flex flex-col">
+      <div class="flex items-center justify-between gap-2 pb-3 border-b border-white/15">
+        <div>
+          <div class="text-[10px] font-extrabold uppercase tracking-widest text-amber-300">Armory, Catchers, Pets &amp; 10–15s Powers · v10.2.10</div>
+          <h2 class="font-display text-2xl sm:text-3xl font-bold text-white">Celestial Store</h2>
+        </div>
+        <div class="flex items-center gap-2">
+          <div class="px-3 py-1 rounded-2xl bg-amber-400/15 border border-amber-300/40 font-display text-sm sm:text-base font-bold text-yellow-300">
+            🪙 <span id="storeCoinBalance">0</span>
+          </div>
+          <div class="px-3 py-1 rounded-2xl bg-cyan-400/15 border border-cyan-300/40 font-display text-sm sm:text-base font-bold text-cyan-300">
+            💎 <span id="storeDiamondBalance">0</span>
+          </div>
+          <button id="btnCloseStore" type="button"
+            class="btn-action w-9 h-9 rounded-2xl bg-white/10 hover:bg-white/20 border border-white/15 flex items-center justify-center text-slate-200 font-bold cursor-pointer">✕</button>
+        </div>
+      </div>
+
+      <!-- 5 Store Category Tabs -->
+      <div class="grid grid-cols-5 gap-1 mt-3 p-1 rounded-2xl bg-slate-950/70 border border-white/10">
+        <button type="button" data-store-tab="upgrades" class="store-tab-btn py-2 px-1 rounded-xl font-display text-[11px] sm:text-sm font-bold cursor-pointer bg-amber-400 text-slate-950">⬆️ Upgrades</button>
+        <button type="button" data-store-tab="powers" class="store-tab-btn py-2 px-1 rounded-xl font-display text-[11px] sm:text-sm font-bold cursor-pointer text-slate-300">⚡ Powers</button>
+        <button type="button" data-store-tab="catchers" class="store-tab-btn py-2 px-1 rounded-xl font-display text-[11px] sm:text-sm font-bold cursor-pointer text-slate-300">🦸 Catchers</button>
+        <button type="button" data-store-tab="pets" class="store-tab-btn py-2 px-1 rounded-xl font-display text-[11px] sm:text-sm font-bold cursor-pointer text-slate-300">🐾 Pets</button>
+        <button type="button" data-store-tab="skins" class="store-tab-btn py-2 px-1 rounded-xl font-display text-[11px] sm:text-sm font-bold cursor-pointer text-slate-300">👘 Outfits</button>
+      </div>
+
+      <div id="storeItemsContainer" class="mt-3.5 grid grid-cols-1 sm:grid-cols-2 gap-3 overflow-y-auto custom-scroll pr-1 flex-1"></div>
+    </div>
+  </section>
+
+  <!-- QUESTS & 12 ACHIEVEMENT MEDALS MODAL -->
+  <section id="questsOverlay" class="hidden fixed inset-0 z-40 flex items-center justify-center p-3 sm:p-6 bg-slate-950/85 backdrop-blur-md">
+    <div class="modal-glass animate-pop-in w-full max-w-3xl max-h-[92vh] rounded-[2rem] p-5 sm:p-6 text-white flex flex-col">
+      <div class="flex items-center justify-between gap-3 pb-3 border-b border-white/15">
+        <div>
+          <div class="text-[10px] font-extrabold uppercase tracking-widest text-sky-300">Bounties &amp; 12 Milestone Medals</div>
+          <h2 class="font-display text-2xl sm:text-3xl font-bold text-white">Quests &amp; Medals 🏅</h2>
+        </div>
+        <button id="btnCloseQuests" type="button"
+          class="btn-action w-10 h-10 rounded-2xl bg-white/10 hover:bg-white/20 border border-white/15 flex items-center justify-center text-slate-200 font-bold cursor-pointer">✕</button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2 mt-3 p-1 rounded-2xl bg-slate-950/70 border border-white/10">
+        <button type="button" data-qm-tab="quests" class="qm-tab-btn py-2 rounded-xl font-display text-xs sm:text-sm font-bold bg-sky-400 text-slate-950 cursor-pointer">📋 Celestial Quests</button>
+        <button type="button" data-qm-tab="medals" class="qm-tab-btn py-2 rounded-xl font-display text-xs sm:text-sm font-bold text-slate-300 cursor-pointer">🏅 12 Milestone Medals</button>
+      </div>
+
+      <div id="questsListContainer" class="mt-3.5 grid grid-cols-1 sm:grid-cols-2 gap-3 overflow-y-auto custom-scroll pr-1 flex-1"></div>
+    </div>
+  </section>
+
+  <!-- CELESTIAL LUCKY SPIN WHEEL MODAL -->
+  <section id="wheelOverlay" class="hidden fixed inset-0 z-40 flex items-center justify-center p-3 sm:p-6 bg-slate-950/85 backdrop-blur-md">
+    <div class="modal-glass animate-pop-in w-full max-w-md rounded-[2rem] p-5 sm:p-7 text-center text-white">
+      <div class="flex items-center justify-between pb-2 border-b border-white/15">
+        <div class="text-left">
+          <div class="text-[10px] font-extrabold uppercase tracking-widest text-fuchsia-300">Fortune of the Stars</div>
+          <h2 class="font-display text-2xl font-bold text-white">Lucky Spin Wheel 🎡</h2>
+        </div>
+        <button id="btnCloseWheel" type="button"
+          class="btn-action w-9 h-9 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center text-slate-200 font-bold cursor-pointer">✕</button>
+      </div>
+
+      <div class="relative w-64 h-64 mx-auto my-4 flex items-center justify-center">
+        <div class="absolute -top-2 left-1/2 -translate-x-1/2 z-10 text-2xl drop-shadow">🔻</div>
+        <canvas id="wheelCanvas" width="260" height="260" class="w-64 h-64 rounded-full border-4 border-amber-400 shadow-2xl"></canvas>
+      </div>
+
+      <div id="wheelResultText" class="min-h-[24px] font-display text-base font-bold text-amber-300 mb-3">
+        Spin to win Star Coins, Diamonds &amp; Mythic Powers!
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5">
+        <button id="btnSpinCoins" type="button"
+          class="btn-action py-3 px-4 rounded-2xl bg-gradient-to-r from-amber-400 to-yellow-400 text-slate-950 font-display text-base font-bold cursor-pointer">
+          Spin · 🪙 120
+        </button>
+        <button id="btnSpinDiamonds" type="button"
+          class="btn-action py-3 px-4 rounded-2xl bg-gradient-to-r from-cyan-400 to-sky-400 text-slate-950 font-display text-base font-bold cursor-pointer">
+          Super Spin · 💎 6
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- CUSTOMIZE JOYSTICK & CAMERA CONTROLS MODAL -->
+  <section id="controlsOverlay" class="hidden fixed inset-0 z-40 flex items-center justify-center p-3 sm:p-6 bg-slate-950/85 backdrop-blur-md">
+    <div class="modal-glass animate-pop-in w-full max-w-lg rounded-[2rem] p-5 sm:p-6 text-white max-h-[92vh] overflow-y-auto custom-scroll">
+      <div class="flex items-center justify-between pb-3 border-b border-white/15">
+        <div>
+          <div class="text-[10px] font-extrabold uppercase tracking-widest text-sky-300">Touch Joystick &amp; Camera Ergonomics</div>
+          <h2 class="font-display text-2xl font-bold text-white">Controls &amp; Camera 🕹️</h2>
+        </div>
+        <button id="btnCloseControls" type="button"
+          class="btn-action w-9 h-9 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center text-slate-200 font-bold cursor-pointer">✕</button>
+      </div>
+
+      <div class="mt-4">
+        <div class="text-[10px] font-extrabold uppercase tracking-wider text-amber-300 mb-1.5">Camera Perspective (Easy Depth Tracking)</div>
+        <div class="grid grid-cols-3 gap-2">
+          <button type="button" data-cam-mode="HIGH" class="cam-opt-btn p-2.5 rounded-xl border text-center cursor-pointer bg-sky-500/20 border-sky-400">
+            <div class="font-display font-bold text-xs text-sky-200">🦅 High Overview</div>
+            <div class="text-[9px] text-slate-300 mt-0.5">Easiest 3D aim</div>
+          </button>
+          <button type="button" data-cam-mode="CLASSIC" class="cam-opt-btn p-2.5 rounded-xl border text-center cursor-pointer bg-white/5 border-white/15">
+            <div class="font-display font-bold text-xs text-white">🏛️ Classic Arena</div>
+            <div class="text-[9px] text-slate-300 mt-0.5">Balanced view</div>
+          </button>
+          <button type="button" data-cam-mode="FOLLOW" class="cam-opt-btn p-2.5 rounded-xl border text-center cursor-pointer bg-white/5 border-white/15">
+            <div class="font-display font-bold text-xs text-white">🎬 Smooth Follow</div>
+            <div class="text-[9px] text-slate-300 mt-0.5">Tracks catcher</div>
+          </button>
+        </div>
+      </div>
+
+      <div class="mt-4 p-3.5 rounded-2xl bg-white/5 border border-white/10 space-y-3">
+        <div class="flex items-center justify-between">
+          <span class="font-display font-bold text-sm text-white">Virtual Joystick Settings</span>
+          <button id="btnToggleTouchAlways" type="button"
+            class="px-3 py-1 rounded-lg text-xs font-bold bg-white/10 border border-white/20 text-amber-200 cursor-pointer">
+            Show on PC: OFF
+          </button>
+        </div>
+
+        <div>
+          <div class="flex justify-between text-xs font-bold text-slate-300 mb-1">
+            <span>Joystick Size</span>
+            <span id="joySizeLabel" class="text-amber-300">120px</span>
+          </div>
+          <input id="sliderJoySize" type="range" min="90" max="165" value="120" class="w-full accent-amber-400 cursor-pointer" />
+        </div>
+
+        <div>
+          <div class="flex justify-between text-xs font-bold text-slate-300 mb-1">
+            <span>Joystick Opacity</span>
+            <span id="joyOpacityLabel" class="text-amber-300">75%</span>
+          </div>
+          <input id="sliderJoyOpacity" type="range" min="30" max="100" value="75" class="w-full accent-amber-400 cursor-pointer" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <div class="text-[10px] font-extrabold uppercase text-slate-300 mb-1">Placement</div>
+            <div class="grid grid-cols-2 gap-1">
+              <button type="button" data-joy-side="LEFT" class="joy-side-btn py-1.5 rounded-lg text-xs font-bold bg-amber-400 text-slate-950 cursor-pointer">Left</button>
+              <button type="button" data-joy-side="RIGHT" class="joy-side-btn py-1.5 rounded-lg text-xs font-bold bg-white/10 text-slate-300 cursor-pointer">Right</button>
+            </div>
+          </div>
+          <div>
+            <div class="text-[10px] font-extrabold uppercase text-slate-300 mb-1">Knob Color</div>
+            <div class="flex items-center gap-2 pt-0.5">
+              <button type="button" data-joy-color="gold" class="joy-color-btn w-7 h-7 rounded-full bg-amber-400 border-2 border-white cursor-pointer"></button>
+              <button type="button" data-joy-color="cyan" class="joy-color-btn w-7 h-7 rounded-full bg-cyan-400 border-2 border-transparent cursor-pointer"></button>
+              <button type="button" data-joy-color="emerald" class="joy-color-btn w-7 h-7 rounded-full bg-emerald-400 border-2 border-transparent cursor-pointer"></button>
+              <button type="button" data-joy-color="rose" class="joy-color-btn w-7 h-7 rounded-full bg-rose-400 border-2 border-transparent cursor-pointer"></button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <button id="btnDoneControls" type="button"
+        class="btn-action mt-4 w-full py-3 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-400 text-slate-950 font-display text-lg font-bold cursor-pointer">
+        SAVE &amp; CLOSE ✓
+      </button>
+    </div>
+  </section>
+
+  <!-- 7-DAY DAILY REWARDS MODAL -->
+  <section id="dailyOverlay" class="hidden fixed inset-0 z-40 flex items-center justify-center p-3 sm:p-6 bg-slate-950/85 backdrop-blur-md">
+    <div class="modal-glass animate-pop-in w-full max-w-xl rounded-[2rem] p-5 sm:p-7 text-white">
+      <div class="flex items-center justify-between gap-3 pb-3 border-b border-white/15">
+        <div>
+          <div class="text-[10px] font-extrabold uppercase tracking-widest text-emerald-300">7-Day Celestial Login Streak</div>
+          <h2 class="font-display text-2xl sm:text-3xl font-bold text-white">Daily Rewards 🎁</h2>
+        </div>
+        <button id="btnCloseDaily" type="button"
+          class="btn-action w-10 h-10 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center text-slate-200 font-bold cursor-pointer">✕</button>
+      </div>
+      <p id="dailyStatusSubtitle" class="mt-2.5 text-xs sm:text-sm font-semibold text-slate-300"></p>
+      <div id="dailyGridContainer" class="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+      <button id="btnClaimDaily" type="button"
+        class="btn-action glow-gold mt-5 w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-emerald-400 via-teal-400 to-amber-300 text-slate-950 font-display text-xl font-bold cursor-pointer">
+        CLAIM TODAY'S REWARD ✨
+      </button>
+    </div>
+  </section>
+
+  <!-- CATCHER PROFILE & SAVE DATA MODAL -->
+  <section id="profileOverlay" class="hidden fixed inset-0 z-40 flex items-center justify-center p-3 sm:p-6 bg-slate-950/85 backdrop-blur-md">
+    <div class="modal-glass animate-pop-in w-full max-w-xl max-h-[92vh] rounded-[2rem] p-5 sm:p-6 text-white flex flex-col overflow-y-auto custom-scroll">
+      <div class="flex items-center justify-between gap-3 pb-3 border-b border-white/15">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="text-[10px] font-extrabold uppercase tracking-widest text-sky-300">Identity &amp; Cloud-Free Backup</span>
+            <span class="px-2 py-0.5 rounded-full bg-amber-400/20 border border-amber-300/40 text-[9px] font-extrabold text-amber-300">v10.2.10</span>
+          </div>
+          <h2 class="font-display text-2xl font-bold text-white">Catcher Profile</h2>
+        </div>
+        <button id="btnCloseProfile" type="button"
+          class="btn-action w-9 h-9 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center text-slate-200 font-bold cursor-pointer">✕</button>
+      </div>
+
+      <div class="mt-4 flex flex-col sm:flex-row items-center gap-4 p-3.5 rounded-2xl bg-white/5 border border-white/10">
+        <div id="profilePreviewAvatar" class="w-16 h-16 rounded-full border-4 border-amber-400 overflow-hidden bg-slate-900 shrink-0"></div>
+        <div class="flex-1 w-full">
+          <label for="inputCatcherName" class="block text-[10px] font-extrabold uppercase text-amber-300 mb-1">Catcher Name</label>
+          <div class="flex gap-2">
+            <input id="inputCatcherName" type="text" maxlength="16" placeholder="Astra"
+              class="flex-1 px-3 py-2 rounded-xl bg-slate-900 border border-white/20 text-white font-display font-bold text-sm focus:outline-none focus:border-amber-400" />
+            <button id="btnSaveName" type="button" class="btn-action px-4 py-2 rounded-xl bg-amber-400 text-slate-950 font-display font-bold text-sm cursor-pointer">Save</button>
+          </div>
+          <div id="profileRankLine" class="mt-1 text-xs font-bold text-slate-300">Rank Lv.1 · Starling</div>
+        </div>
+      </div>
+
+      <div class="mt-3">
+        <div class="text-[10px] font-extrabold uppercase text-slate-300 mb-1.5">Avatar PFP</div>
+        <div id="avatarGridContainer" class="grid grid-cols-4 gap-2"></div>
+      </div>
+
+      <div class="mt-3 grid grid-cols-4 gap-2 text-center">
+        <div class="p-2 rounded-xl bg-white/5 border border-white/10">
+          <div class="text-[9px] font-extrabold uppercase text-slate-400">Stars</div>
+          <div id="statTotalStars" class="font-display text-base font-bold text-amber-300">0</div>
+        </div>
+        <div class="p-2 rounded-xl bg-white/5 border border-white/10">
+          <div class="text-[9px] font-extrabold uppercase text-slate-400">Diamonds</div>
+          <div id="statTotalDiamonds" class="font-display text-base font-bold text-cyan-300">0</div>
+        </div>
+        <div class="p-2 rounded-xl bg-white/5 border border-white/10">
+          <div class="text-[9px] font-extrabold uppercase text-slate-400">Bot Wins</div>
+          <div id="statBotWins" class="font-display text-base font-bold text-rose-300">0</div>
+        </div>
+        <div class="p-2 rounded-xl bg-white/5 border border-white/10">
+          <div class="text-[9px] font-extrabold uppercase text-slate-400">Bosses</div>
+          <div id="statBossWins" class="font-display text-base font-bold text-fuchsia-300">0</div>
+        </div>
+      </div>
+
+      <div class="mt-3 p-3 rounded-2xl bg-slate-950/60 border border-white/10">
+        <div class="flex items-center justify-between mb-1">
+          <span class="text-[10px] font-extrabold uppercase text-emerald-300">Auto-Saved Locally · Export / Import Code</span>
+          <span id="saveFeedbackText" class="text-[10px] font-extrabold text-amber-300"></span>
+        </div>
+        <textarea id="saveCodeBox" rows="2" placeholder="Export or paste save code..."
+          class="w-full p-2 rounded-xl bg-slate-900 border border-white/15 text-[11px] font-mono text-slate-200"></textarea>
+        <div class="mt-2 grid grid-cols-3 gap-2">
+          <button id="btnExportSave" type="button" class="btn-action py-1.5 rounded-xl bg-sky-500/20 border border-sky-400/40 text-sky-200 font-display text-xs font-bold cursor-pointer">📋 Export</button>
+          <button id="btnImportSave" type="button" class="btn-action py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 font-display text-xs font-bold cursor-pointer">📥 Import</button>
+          <button id="btnResetSave" type="button" class="btn-action py-1.5 rounded-xl bg-rose-500/20 border border-rose-400/40 text-rose-200 font-display text-xs font-bold cursor-pointer">🗑️ Reset</button>
+        </div>
+      </div>
     </div>
   </section>
 
   <!-- PAUSE OVERLAY -->
   <section id="pauseOverlay" class="hidden fixed inset-0 z-30 flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-md">
     <div class="modal-glass animate-pop-in w-full max-w-sm rounded-[2rem] p-7 text-center text-white">
-      <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-amber-400/15 border border-amber-300/30 text-amber-300 text-2xl mb-3">
-        ⏸️
-      </div>
-      <h2 class="font-display text-3xl font-bold text-white">Observatory Paused</h2>
-      <p class="mt-1 text-xs sm:text-sm font-semibold text-slate-300">The falling stars await your return.</p>
-
+      <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-amber-400/15 border border-amber-300/30 text-2xl mb-3">⏸️</div>
+      <h2 class="font-display text-3xl font-bold text-white">Paused</h2>
+      <div class="text-xs font-bold text-amber-300 mt-1">Star Catcher 3D · v10.2.10</div>
       <div class="mt-6 flex flex-col gap-3">
-        <button id="btnResume" type="button"
-          class="btn-action w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-emerald-400 to-teal-400 text-slate-950 font-display text-xl font-bold shadow-lg shadow-emerald-500/25 cursor-pointer">
-          RESUME
-        </button>
-        <button id="btnPauseRestart" type="button"
-          class="btn-action w-full py-3 px-6 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/15 text-slate-200 font-display text-lg font-bold cursor-pointer">
-          RESTART RUN
-        </button>
+        <button id="btnResume" type="button" class="btn-action w-full py-3.5 rounded-2xl bg-gradient-to-r from-emerald-400 to-teal-400 text-slate-950 font-display text-xl font-bold cursor-pointer">RESUME</button>
+        <button id="btnPauseRestart" type="button" class="btn-action w-full py-3 rounded-2xl bg-white/10 border border-white/15 text-slate-200 font-display text-lg font-bold cursor-pointer">RESTART</button>
+        <button id="btnPauseMenu" type="button" class="btn-action w-full py-3 rounded-2xl bg-white/5 border border-white/10 text-slate-300 font-display text-base font-bold cursor-pointer">MAIN MENU</button>
       </div>
     </div>
   </section>
 
   <!-- GAME OVER OVERLAY -->
-  <section id="gameOverOverlay" class="hidden fixed inset-0 z-30 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-md">
-    <div class="modal-glass animate-pop-in w-full max-w-md rounded-[2rem] p-6 sm:p-8 text-center text-white">
-      <div id="newBestBadge" class="hidden mb-2 inline-flex items-center gap-1.5 px-4 py-1 rounded-full bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 text-xs font-extrabold uppercase tracking-wider shadow">
-        <span>👑</span> New Record!
+  <section id="gameOverOverlay" class="hidden fixed inset-0 z-30 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md">
+    <div class="modal-glass animate-pop-in w-full max-w-md rounded-[2rem] p-6 text-center text-white">
+      <div id="newBestBadge" class="hidden mb-2 inline-flex items-center gap-1.5 px-4 py-1 rounded-full bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 text-xs font-extrabold uppercase">👑 New Record!</div>
+      <div id="botMatchOutcomeBanner" class="hidden mb-2 px-4 py-1.5 rounded-2xl font-display text-base font-bold"></div>
+
+      <h2 class="font-display text-3xl font-bold text-white">Run Complete</h2>
+
+      <div class="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <div class="p-2.5 rounded-2xl bg-white/5 border border-white/10">
+          <div class="text-[10px] font-extrabold uppercase text-slate-400">Score</div>
+          <div id="finalScore" class="font-display text-xl font-bold text-white">0</div>
+        </div>
+        <div class="p-2.5 rounded-2xl bg-amber-400/10 border border-amber-300/25">
+          <div class="text-[10px] font-extrabold uppercase text-amber-300">Best</div>
+          <div id="finalBestScore" class="font-display text-xl font-bold text-amber-300">0</div>
+        </div>
+        <div class="p-2.5 rounded-2xl bg-yellow-400/15 border border-yellow-300/35">
+          <div class="text-[10px] font-extrabold uppercase text-yellow-300">Run Coins</div>
+          <div id="finalRunCoins" class="font-display text-xl font-bold text-yellow-300">+0</div>
+        </div>
+        <div class="p-2.5 rounded-2xl bg-cyan-400/15 border border-cyan-300/35">
+          <div class="text-[10px] font-extrabold uppercase text-cyan-300">Run Gems</div>
+          <div id="finalRunDiamonds" class="font-display text-xl font-bold text-cyan-300">+0</div>
+        </div>
       </div>
 
-      <h2 class="font-display text-4xl font-bold text-white">Run Complete</h2>
-      <p class="mt-1 text-xs sm:text-sm font-semibold text-slate-300">Astra gathered starlight across the twilight sky!</p>
-
-      <div class="mt-5 grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-        <div class="p-3 rounded-2xl bg-white/5 border border-white/10">
-          <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Score</div>
-          <div id="finalScore" class="font-display text-2xl font-bold text-white mt-0.5">0</div>
+      <div class="mt-3 p-3 rounded-2xl bg-white/5 border border-white/10 text-left">
+        <div class="flex items-center justify-between text-xs font-bold mb-1">
+          <span class="text-amber-200">Rank Lv.<span id="finalLevelNum">1</span> · <span id="finalRankTitle">Starling</span></span>
+          <span class="text-yellow-300">🪙 <span id="finalTotalCoins">0</span> · 💎 <span id="finalTotalDiamonds">0</span></span>
         </div>
-        <div class="p-3 rounded-2xl bg-amber-400/10 border border-amber-300/25">
-          <div class="text-[10px] font-extrabold uppercase tracking-wider text-amber-300">Best</div>
-          <div id="finalBestScore" class="font-display text-2xl font-bold text-amber-300 mt-0.5">0</div>
-        </div>
-        <div class="p-3 rounded-2xl bg-orange-400/10 border border-orange-300/25">
-          <div class="text-[10px] font-extrabold uppercase tracking-wider text-orange-300">Max Combo</div>
-          <div id="finalMaxCombo" class="font-display text-2xl font-bold text-orange-300 mt-0.5">x1</div>
-        </div>
-        <div class="p-3 rounded-2xl bg-sky-400/10 border border-sky-300/25">
-          <div class="text-[10px] font-extrabold uppercase tracking-wider text-sky-300">Caught</div>
-          <div id="finalCaughtCount" class="font-display text-2xl font-bold text-sky-300 mt-0.5">0</div>
+        <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
+          <div id="finalXpBar" class="h-full bg-gradient-to-r from-amber-400 to-emerald-400 rounded-full" style="width: 0%"></div>
         </div>
       </div>
 
-      <button id="btnRestart" type="button"
-        class="btn-action glow-gold mt-6 w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-amber-400 via-yellow-400 to-orange-400 text-slate-950 font-display text-xl sm:text-2xl font-bold tracking-wide cursor-pointer">
-        PLAY AGAIN 🔄
-      </button>
+      <div class="mt-5 grid grid-cols-3 gap-2">
+        <button id="btnGameOverMenu" type="button" class="btn-action py-3 rounded-2xl bg-white/10 border border-white/15 text-slate-200 font-display text-base font-bold cursor-pointer">Menu</button>
+        <button id="btnOpenStoreGameOver" type="button" class="btn-action py-3 rounded-2xl bg-slate-800 border-2 border-amber-400/50 text-amber-200 font-display text-base font-bold cursor-pointer">🏪 Store</button>
+        <button id="btnRestart" type="button" class="btn-action glow-gold py-3 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-400 text-slate-950 font-display text-base font-bold cursor-pointer">Again 🔄</button>
+      </div>
     </div>
   </section>
-    <!-- CONNECT JS HERE -->
+  <!-- CONNECT JS HERE -->
     <script src="Script.js"></script>
 </body>
 </html>
